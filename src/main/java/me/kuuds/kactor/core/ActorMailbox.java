@@ -265,4 +265,17 @@ public final class ActorMailbox implements ActorCtx {
         enqueue(actorMsg, HIGH_PRIORITY);
     }
 
+    @Override
+    public <T> void tell(ActorMessage<T> message) {
+        // For now, just log the message or store it differently
+        // We'll integrate with existing queue in a follow-up
+        log.debug("Received ActorMessage: {}", message.getBody());
+    }
+
+    @Override
+    public <T> void tellWithHighPriority(ActorMessage<T> message) {
+        // For now, just log the high-priority message
+        log.debug("Received high-priority ActorMessage: {}", message.getBody());
+    }
+
 }
