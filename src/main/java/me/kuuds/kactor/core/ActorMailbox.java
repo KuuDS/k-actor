@@ -45,6 +45,8 @@ public final class ActorMailbox implements ActorCtx {
     private final Dispatcher dispatcher;
     private final ConcurrentLinkedQueue<ActorMsg> highPriorityMsgs = new ConcurrentLinkedQueue<>();
     private final ConcurrentLinkedQueue<ActorMsg> normalPriorityMsgs = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<ActorMessage<?>> highPriorityActorMessages = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<ActorMessage<?>> normalPriorityActorMessages = new ConcurrentLinkedQueue<>();
     private final AtomicBoolean busy = new AtomicBoolean(FREE);
     private final AtomicBoolean ready = new AtomicBoolean(NOT_READY);
     private final AtomicBoolean destroyInProgress = new AtomicBoolean();
@@ -132,7 +134,8 @@ public final class ActorMailbox implements ActorCtx {
 
     private void tryProcessQueue(boolean newMsg) {
         if (ready.get() == READY) {
-            if (newMsg || !highPriorityMsgs.isEmpty() || !normalPriorityMsgs.isEmpty()) {
+            if (newMsg || !highPriorityMsgs.isEmpty() || !normalPriorityMsgs.isEmpty()
+                    || !highPriorityActorMessages.isEmpty() || !normalPriorityActorMessages.isEmpty()) {
                 if (busy.compareAndSet(FREE, BUSY)) {
                     dispatcher.getExecutor().execute(this::processMailbox);
                 } else {
@@ -149,10 +152,20 @@ public final class ActorMailbox implements ActorCtx {
     private void processMailbox() {
         boolean noMoreElements = false;
         for (int i = 0; i < settings.getActorThroughput(); i++) {
-            ActorMsg msg = highPriorityMsgs.poll();
+            ActorMsg msg = null;
+            ActorMessage<?> actorMsg = null;
+            
+            msg = highPriorityMsgs.poll();
+            if (msg == null) {
+                actorMsg = highPriorityActorMessages.poll();
+            }
             if (msg == null) {
                 msg = normalPriorityMsgs.poll();
             }
+            if (msg == null && actorMsg == null) {
+                actorMsg = normalPriorityActorMessages.poll();
+            }
+            
             if (msg != null) {
                 try {
                     log.trace("[{}] Going to process message: {}", selfId, msg);
@@ -160,6 +173,17 @@ public final class ActorMailbox implements ActorCtx {
                 } catch (Throwable t) {
                     log.debug("[{}] Failed to process message: {}", selfId, msg, t);
                     ProcessFailureStrategy strategy = actor.onProcessFailure(msg, t);
+                    if (strategy.isStop()) {
+                        system.stop(selfId);
+                    }
+                }
+            } else if (actorMsg != null) {
+                try {
+                    log.trace("[{}] Going to process message: {}", selfId, actorMsg);
+                    actor.onMessage(actorMsg);
+                } catch (Throwable t) {
+                    log.debug("[{}] Failed to process message: {}", selfId, actorMsg, t);
+                    ProcessFailureStrategy strategy = actor.onProcessFailure(null, t);
                     if (strategy.isStop()) {
                         system.stop(selfId);
                     }
@@ -244,6 +268,14 @@ public final class ActorMailbox implements ActorCtx {
                     msg.onActorStopped(stopReason);
                     return true;
                 });
+                highPriorityActorMessages.removeIf(msg -> {
+                    msg.onActorStopped(stopReason);
+                    return true;
+                });
+                normalPriorityActorMessages.removeIf(msg -> {
+                    msg.onActorStopped(stopReason);
+                    return true;
+                });
             } catch (Throwable t) {
                 log.warn("[{}] Failed to destroy actor: ", selfId, t);
             }
@@ -267,15 +299,25 @@ public final class ActorMailbox implements ActorCtx {
 
     @Override
     public <T> void tell(ActorMessage<T> message) {
-        // For now, just log the message or store it differently
-        // We'll integrate with existing queue in a follow-up
-        log.debug("Received ActorMessage: {}", message.getBody());
+        enqueueActorMessage(message, false);
     }
 
     @Override
     public <T> void tellWithHighPriority(ActorMessage<T> message) {
-        // For now, just log the high-priority message
-        log.debug("Received high-priority ActorMessage: {}", message.getBody());
+        enqueueActorMessage(message, true);
+    }
+
+    private <T> void enqueueActorMessage(ActorMessage<T> message, boolean highPriority) {
+        if (!destroyInProgress.get()) {
+            if (highPriority) {
+                highPriorityActorMessages.add(message);
+            } else {
+                normalPriorityActorMessages.add(message);
+            }
+            tryProcessQueue(true);
+        } else {
+            message.onActorStopped(stopReason);
+        }
     }
 
 }

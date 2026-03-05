@@ -16,12 +16,13 @@ import java.util.Objects;
  * - No reply/replyTo/sender fields (no send/reply pattern)
  * - No codec extension SPI
  */
-public class ActorMessage<T> {
+public class ActorMessage<T> implements ActorMsg {
 
     private final T body;
     private final Map<String, String> headers;
     private final ActorId recipient;
     private final DeliveryOptions deliveryOptions;
+    private final String msgType;
 
     /**
      * Creates a new ActorMessage instance.
@@ -36,6 +37,24 @@ public class ActorMessage<T> {
         this.headers = headers;
         this.recipient = recipient;
         this.deliveryOptions = deliveryOptions;
+        this.msgType = body != null ? body.getClass().getName() : "unknown";
+    }
+
+    /**
+     * Creates a new ActorMessage with a specific message type.
+     *
+     * @param body the message body payload
+     * @param headers the message headers (Map<String, String> for JSON serialization)
+     * @param recipient the recipient ActorId (null if not specified)
+     * @param deliveryOptions delivery configuration options
+     * @param msgType the message type string
+     */
+    public ActorMessage(T body, Map<String, String> headers, ActorId recipient, DeliveryOptions deliveryOptions, String msgType) {
+        this.body = body;
+        this.headers = headers;
+        this.recipient = recipient;
+        this.deliveryOptions = deliveryOptions;
+        this.msgType = msgType;
     }
 
     /**
@@ -123,8 +142,17 @@ public class ActorMessage<T> {
         }
 
         public ActorMessage<T> build() {
-            return new ActorMessage<>(body, headers, recipient, deliveryOptions);
+            return new ActorMessage<>(body, headers, recipient, deliveryOptions, null);
         }
+    }
+
+    @Override
+    public String getMsgType() {
+        return msgType;
+    }
+
+    @Override
+    public void onActorStopped(ActorStopReason reason) {
     }
 
     @Override
