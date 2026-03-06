@@ -1775,7 +1775,7 @@ Max Concurrent: 7 (Waves 1 & 2)
   - Files: `src/main/java/me/kuuds/kactor/system/RootActor.java`, `src/test/java/me/kuuds/kactor/system/RootActorTest.java`
   - Pre-commit: `mvn test -Dtest=RootActorTest`
 
-- [ ] 20. Implement timer/scheduling functionality
+- [x] 20. Implement timer/scheduling functionality
 
   **What to do**:
   - Create timer/scheduling functionality in ActorContext implementation
@@ -1865,7 +1865,7 @@ Max Concurrent: 7 (Waves 1 & 2)
   - Files: `src/main/java/me/kuuds/kactor/core/DefaultActorContext.java`, `src/test/java/me/kuuds/kactor/core/TimerFunctionalityTest.java`
   - Pre-commit: `mvn test -Dtest=TimerFunctionalityTest`
 
-- [ ] 21. Integration tests for end-to-end message flow
+- [x] 21. Integration tests for end-to-end message flow
 
   **What to do**:
   - Create comprehensive integration tests covering end-to-end message flow
