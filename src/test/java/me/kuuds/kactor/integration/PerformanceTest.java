@@ -90,6 +90,7 @@ class PerformanceTest {
         assertEquals(1000, messageCount.get(), "Should process all 1000 messages");
 
         long durationMs = (endTime - startTime) / 1_000_000;
+        assertTrue(durationMs > 0, "Duration should be positive for throughput calculation");
         System.out.println("Processed 1000 messages in " + durationMs + "ms");
         System.out.println("Throughput: " + (1000 * 1000 / durationMs) + " msg/sec");
     }
