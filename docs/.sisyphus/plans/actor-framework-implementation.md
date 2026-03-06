@@ -2117,7 +2117,7 @@ Max Concurrent: 7 (Waves 1 & 2)
   - Files: `src/test/java/me/kuuds/kactor/supervision/SupervisionTest.java`
   - Pre-commit: `mvn test -Dtest=SupervisionTest`
 
-- [ ] 24. Documentation and examples
+- [x] 24. Documentation and examples
 
   **What to do**:
   - Create comprehensive documentation for the actor framework
