@@ -1949,7 +1949,7 @@ Max Concurrent: 7 (Waves 1 & 2)
   - Files: `src/test/java/me/kuuds/kactor/integration/IntegrationTest.java`
   - Pre-commit: `mvn test -Dtest=IntegrationTest`
 
-- [ ] 22. Performance and concurrency tests
+- [x] 22. Performance and concurrency tests
 
   **What to do**:
   - Create performance tests for message throughput and latency
