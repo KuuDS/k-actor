@@ -24,6 +24,10 @@ public abstract class AbstractActor implements Actor {
 
     @Override
     public <T> boolean onMessage(ActorMessage<T> message) {
+        // Bridge to legacy process method for backward compatibility
+        if (message.getBody() instanceof ActorMsg legacyMsg) {
+            return process(legacyMsg);
+        }
         return false;
     }
 
