@@ -357,6 +357,11 @@ class ActorSystemTest {
         }
 
         @Override
+        public List<ActorId> getChildActors(ActorId parent) {
+            return List.of();
+        }
+
+        @Override
         @Deprecated
         public void tell(ActorId target, ActorMsg actorMsg) {
         }

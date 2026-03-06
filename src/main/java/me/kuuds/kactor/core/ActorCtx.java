@@ -4,12 +4,6 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-/**
- * @deprecated Use {@link ActorContext} instead. This interface combines ActorRef
- *             and actor management capabilities. ActorContext provides a cleaner
- *             separation of concerns with dedicated methods for ActorRef, Scheduler,
- *             Logger, and custom service access.
- */
 @Deprecated
 public interface ActorCtx extends ActorRef {
 
@@ -30,5 +24,17 @@ public interface ActorCtx extends ActorRef {
     void broadcastToChildren(ActorMsg msg, Predicate<ActorId> childFilter);
 
     List<ActorId> filterChildren(Predicate<ActorId> childFilter);
+
+    default java.util.concurrent.ScheduledExecutorService getScheduler() {
+        throw new UnsupportedOperationException();
+    }
+
+    default org.slf4j.Logger getLogger() {
+        throw new UnsupportedOperationException();
+    }
+
+    default <T> T getService(Class<T> serviceClass) {
+        throw new UnsupportedOperationException();
+    }
 
 }

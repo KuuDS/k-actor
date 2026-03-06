@@ -1,18 +1,3 @@
-/**
- * Copyright © 2016-2025 The Thingsboard Authors
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
 package me.kuuds.kactor.core;
 
 import org.slf4j.Logger;
@@ -62,13 +47,31 @@ public final class ActorMailbox implements ActorCtx {
     }
 
     public void initActor() {
-        dispatcher.getExecutor().execute(() -> tryInit(1));
+        java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        AtomicBoolean done = new AtomicBoolean(false);
+        
+        dispatcher.getExecutor().execute(() -> {
+            tryInit(1);
+            done.set(true);
+            latch.countDown();
+        });
+        
+        try {
+            latch.await(5, java.util.concurrent.TimeUnit.SECONDS);
+            if (!done.get()) {
+                log.warn("[{}] Actor initialization did not complete within timeout", selfId);
+            }
+        } catch (InterruptedException e) {
+            log.warn("[{}] Interrupted while waiting for initialization", selfId);
+        }
     }
 
     private void tryInit(int attempt) {
         try {
             log.debug("[{}] Trying to init actor, attempt: {}", selfId, attempt);
             if (!destroyInProgress.get()) {
+                DefaultActorContext context = new DefaultActorContext(this, system);
+                actor.start(context);
                 actor.init(this);
                 if (!destroyInProgress.get()) {
                     ready.set(READY);
@@ -256,30 +259,50 @@ public final class ActorMailbox implements ActorCtx {
             stopReason = ActorStopReason.STOPPED;
         }
         destroyInProgress.set(true);
-        dispatcher.getExecutor().execute(() -> {
+        
+        boolean isDispatcherThread = isOnDispatcherThread();
+        
+        if (isDispatcherThread) {
             try {
                 ready.set(NOT_READY);
                 actor.destroy(stopReason, cause);
-                highPriorityMsgs.removeIf(msg -> {
-                    msg.onActorStopped(stopReason);
-                    return true;
-                });
-                normalPriorityMsgs.removeIf(msg -> {
-                    msg.onActorStopped(stopReason);
-                    return true;
-                });
-                highPriorityActorMessages.removeIf(msg -> {
-                    msg.onActorStopped(stopReason);
-                    return true;
-                });
-                normalPriorityActorMessages.removeIf(msg -> {
-                    msg.onActorStopped(stopReason);
-                    return true;
-                });
+                try {
+                    actor.stop();
+                } catch (ActorException e) {
+                    log.warn("[{}] Failed to stop actor: ", selfId, e);
+                }
             } catch (Throwable t) {
                 log.warn("[{}] Failed to destroy actor: ", selfId, t);
             }
-        });
+        } else {
+            java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+            dispatcher.getExecutor().execute(() -> {
+                try {
+                    ready.set(NOT_READY);
+                    actor.destroy(stopReason, cause);
+                    try {
+                        actor.stop();
+                    } catch (ActorException e) {
+                        log.warn("[{}] Failed to stop actor: ", selfId, e);
+                    }
+                } catch (Throwable t) {
+                    log.warn("[{}] Failed to destroy actor: ", selfId, t);
+                } finally {
+                    latch.countDown();
+                }
+            });
+            try {
+                latch.await(5, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                log.warn("[{}] Interrupted while waiting for destroy to complete", selfId);
+            }
+        }
+    }
+    
+    private boolean isOnDispatcherThread() {
+        Thread current = Thread.currentThread();
+        String dispatcherName = dispatcher.getDispatcherId();
+        return current.getName().startsWith(dispatcherName + "-");
     }
 
     @Override

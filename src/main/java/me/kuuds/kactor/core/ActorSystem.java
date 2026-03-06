@@ -196,6 +196,8 @@ public interface ActorSystem {
      */
     List<ActorId> filterChildren(ActorId parent, Predicate<ActorId> childFilter);
 
+    List<ActorId> getChildActors(ActorId parent);
+
     // ============================================================================
     // Legacy methods using deprecated ActorMsg interface - kept for backwards compatibility
     // ============================================================================
