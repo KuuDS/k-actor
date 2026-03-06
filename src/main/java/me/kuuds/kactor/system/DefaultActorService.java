@@ -82,6 +82,7 @@ public class DefaultActorService implements ActorService {
         RootActorCreator creator = new RootActorCreator(actorContext);
         appActor = system.createRootActor(APP_DISPATCHER_NAME, creator);
         actorContext.setAppActor(appActor);
+        actors.put(appActor.getActorId().getId(), appActor);
 
         log.info("Actor system initialized.");
     }
@@ -208,7 +209,9 @@ public class DefaultActorService implements ActorService {
     public void sendAppInitMsg() {
         log.info("Sending application init message to actor system");
         if (appActor != null) {
-            appActor.tellWithHighPriority(new AppInitMsg());
+            appActor.tellWithHighPriority(ActorMessage.<AppInitMsg>builder()
+                    .body(new AppInitMsg())
+                    .build());
         }
     }
 

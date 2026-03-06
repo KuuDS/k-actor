@@ -1,5 +1,7 @@
 package me.kuuds.kactor.core;
 
+import java.util.concurrent.TimeUnit;
+
 /**
  * Legacy actor message interface.
  * <p>
@@ -26,5 +28,39 @@ public interface ActorMsg {
      */
     default void onActorStopped(ActorStopReason reason) {
     }
-
+    
+    /**
+     * Gets the timer ID for timer-based messages.
+     * 
+     * @return timer ID if this is a timer delivery, null otherwise
+     */
+    default String getTimerId() {
+        return null;
+    }
+    
+    /**
+     * Schedules a timer that will deliver this message after the specified delay.
+     * 
+     * @param context the actor context for scheduling
+     * @param delay the delay before delivering the message
+     * @param unit the time unit for the delay
+     * @param timerId the ID to use for this timer
+     */
+    default void scheduleTimer(ActorContext context, long delay, TimeUnit unit, String timerId) {
+        context.getScheduler().schedule(
+            () -> {
+                // Create a new ActorMsg that wraps the original with timer info
+                ActorMessage<?> wrapped = new ActorMessage<>(
+                    this,
+                    null,
+                    context.getActorRef().getActorId(),
+                    new DeliveryOptions(-1, 0, timerId),
+                    getMsgType()
+                );
+                context.getActorRef().tell(wrapped);
+            },
+            delay,
+            unit
+        );
+    }
 }

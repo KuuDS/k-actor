@@ -12,6 +12,7 @@ public class DeliveryOptions {
 
     private final long timeoutMillis;
     private final int priority;
+    private final String timerId;
 
     /**
      * Creates a new DeliveryOptions instance.
@@ -20,8 +21,13 @@ public class DeliveryOptions {
      * @param priority the message priority (higher value = higher priority), 0 is default
      */
     public DeliveryOptions(long timeoutMillis, int priority) {
+        this(timeoutMillis, priority, null);
+    }
+
+    public DeliveryOptions(long timeoutMillis, int priority, String timerId) {
         this.timeoutMillis = timeoutMillis;
         this.priority = priority;
+        this.timerId = timerId;
     }
 
     /**
@@ -44,6 +50,10 @@ public class DeliveryOptions {
         return priority;
     }
 
+    public String getTimerId() {
+        return timerId;
+    }
+
     /**
      * Returns default DeliveryOptions with no timeout and default priority.
      *
@@ -62,12 +72,12 @@ public class DeliveryOptions {
             return false;
         }
         DeliveryOptions that = (DeliveryOptions) o;
-        return timeoutMillis == that.timeoutMillis && priority == that.priority;
+        return timeoutMillis == that.timeoutMillis && priority == that.priority && Objects.equals(timerId, that.timerId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(timeoutMillis, priority);
+        return Objects.hash(timeoutMillis, priority, timerId);
     }
 
     @Override
@@ -75,6 +85,7 @@ public class DeliveryOptions {
         return "DeliveryOptions{" +
                 "timeoutMillis=" + timeoutMillis +
                 ", priority=" + priority +
+                ", timerId='" + timerId + '\'' +
                 '}';
     }
 }

@@ -71,7 +71,6 @@ public final class ActorMailbox implements ActorCtx {
             log.debug("[{}] Trying to init actor, attempt: {}", selfId, attempt);
             if (!destroyInProgress.get()) {
                 DefaultActorContext context = new DefaultActorContext(this, system);
-                actor.start(context);
                 actor.init(this);
                 if (!destroyInProgress.get()) {
                     ready.set(READY);
@@ -170,9 +169,15 @@ public final class ActorMailbox implements ActorCtx {
             }
             
             if (msg != null) {
+                ActorMessage<?> wrappedMsg = new ActorMessage<>(msg, null, selfId, null, msg.getMsgType());
                 try {
-                    log.trace("[{}] Going to process message: {}", selfId, msg);
-                    actor.process(msg);
+                    if (wrappedMsg.getDeliveryOptions() != null && wrappedMsg.getDeliveryOptions().getTimerId() != null) {
+                        log.trace("[{}] Going to process timer message: {}", selfId, wrappedMsg);
+                        actor.onTimer(wrappedMsg.getDeliveryOptions().getTimerId());
+                    } else {
+                        log.trace("[{}] Going to process message: {}", selfId, msg);
+                        actor.onMessage(wrappedMsg);
+                    }
                 } catch (Throwable t) {
                     log.debug("[{}] Failed to process message: {}", selfId, msg, t);
                     ProcessFailureStrategy strategy = actor.onProcessFailure(msg, t);
@@ -183,7 +188,12 @@ public final class ActorMailbox implements ActorCtx {
             } else if (actorMsg != null) {
                 try {
                     log.trace("[{}] Going to process message: {}", selfId, actorMsg);
-                    actor.onMessage(actorMsg);
+                    if (actorMsg.getDeliveryOptions() != null && actorMsg.getDeliveryOptions().getTimerId() != null) {
+                        log.trace("[{}] Going to process timer message: {}", selfId, actorMsg);
+                        actor.onTimer(actorMsg.getDeliveryOptions().getTimerId());
+                    } else {
+                        actor.onMessage(actorMsg);
+                    }
                 } catch (Throwable t) {
                     log.debug("[{}] Failed to process message: {}", selfId, actorMsg, t);
                     ProcessFailureStrategy strategy = actor.onProcessFailure(null, t);
@@ -308,6 +318,10 @@ public final class ActorMailbox implements ActorCtx {
     @Override
     public ActorId getActorId() {
         return selfId;
+    }
+
+    public ActorSystem getSystem() {
+        return system;
     }
 
     @Override

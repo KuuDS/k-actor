@@ -54,7 +54,7 @@ public class ActorMessage<T> implements ActorMsg {
         this.headers = headers;
         this.recipient = recipient;
         this.deliveryOptions = deliveryOptions;
-        this.msgType = msgType;
+        this.msgType = msgType != null ? msgType : (body != null ? body.getClass().getName() : "unknown");
     }
 
     /**
