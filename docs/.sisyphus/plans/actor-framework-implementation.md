@@ -2032,7 +2032,7 @@ Max Concurrent: 7 (Waves 1 & 2)
   - Files: `src/test/java/me/kuuds/kactor/performance/PerformanceTest.java`
   - Pre-commit: `mvn test -Dtest=PerformanceTest`
 
-- [ ] 23. Error handling and supervision tests
+- [x] 23. Error handling and supervision tests
 
   **What to do**:
   - Create comprehensive tests for error handling and supervision strategies
