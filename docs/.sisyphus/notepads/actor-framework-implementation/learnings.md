@@ -107,3 +107,109 @@ private <T> void tellActorMessage(ActorId target, ActorMessage<T> message, boole
     }
 }
 ```
+
+---
+
+## Task 24: Documentation and Examples
+
+### Completed Work
+- Updated README.md with comprehensive getting started guide
+- Created docs/usage-guide.md with detailed API examples and explanations
+- Created docs/architecture.md documenting framework architecture and design decisions
+- Created example files: HelloWorldActor.java, CounterActor.java, TimerActor.java, TimerExample.java
+
+### Files Created/Modified
+
+1. **README.md** - Updated with:
+   - Core features overview
+   - Quick start guide
+   - Basic usage examples
+   - Core API reference table
+   - Documentation links
+
+2. **docs/usage-guide.md** - Comprehensive usage guide including:
+   - Core concepts explanation
+   - Actor system initialization
+   - Actor creation patterns
+   - Message sending (basic, with headers, high priority)
+   - Actor lifecycle (start, onMessage, onTimer, stop)
+   - Timer and scheduling
+   - Supervision strategies (InitFailureStrategy, ProcessFailureStrategy)
+   - Parent-child actor relationships
+   - Custom ActorContext implementation
+   - Complete example: order processing
+
+3. **docs/architecture.md** - Architecture documentation with:
+   - System overview diagram
+   - Core component descriptions (ActorSystem, Dispatcher, ActorMailbox, Actor)
+   - Message model and flow
+   - Lifecycle diagrams (start/stop)
+   - Supervision and fault tolerance
+   - Thread model
+   - Design decisions (no DI, no Pub/Sub, no send/reply)
+   - Extension points
+
+4. **examples/HelloWorldActor.java** - Simple example showing:
+   - Actor creation by extending AbstractActor
+   - onMessage implementation
+   - ActorMessage builder usage
+   - Running the example
+
+5. **examples/CounterActor.java** - State management example showing:
+   - Atomic counter with AtomicInteger
+   - Multiple message types (increment, decrement, reset, get)
+   - Logging via ActorContext
+   - Lifecycle hooks (start, stop)
+
+6. **examples/TimerActor.java** + **TimerExample.java** - Timer example showing:
+   - scheduleAtFixedRate for periodic tasks
+   - schedule for delayed tasks
+   - onTimer callback handling
+   - CountDownLatch for coordination
+
+### Key Patterns Discovered
+
+#### 1. Actor Creation Pattern
+```java
+ActorCreator creator = new ActorCreator() {
+    @Override
+    public ActorId createActorId() {
+        return new StringActorId("unique-actor-id");
+    }
+    
+    @Override
+    public Actor createActor() {
+        return new MyActor();
+    }
+};
+
+ActorRef actorRef = system.createRootActor("dispatcher-id", creator);
+```
+
+#### 2. Message Sending Pattern
+```java
+actorRef.tell(ActorMessage.<String>builder()
+    .body("Hello, World!")
+    .headers(headers)
+    .build());
+```
+
+#### 3. Timer Implementation Pattern
+```java
+context.getScheduler().scheduleAtFixedRate(() -> {
+    context.getActorRef().tell(ActorMessage.<Void>builder()
+        .body(null)
+        .deliveryOptions(new DeliveryOptions(-1, 0, "timer-id"))
+        .build());
+}, 0, 100, TimeUnit.MILLISECONDS);
+```
+
+#### 4. Backwards Compatibility Note
+The framework maintains backwards compatibility with legacy ActorMsg:
+- Actor extends AbstractActor needs to implement process(ActorMsg) 
+- The deprecated method bridges to onMessage via ActorMessage builder
+
+### Verification
+- mvn compile: BUILD SUCCESS (40 source files compiled)
+- All examples compile successfully
+- Warnings are expected (deprecated API usage for backwards compatibility)
